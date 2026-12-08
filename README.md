@@ -1,8 +1,10 @@
 # prompt-recon
 
-A read-only pre-flight for coding prompts. Type `/prompt add rate limiting to the API`, and your coding agent first reads the repo: the stack, the files and symbols involved, the local conventions and the tests. It then hands back a precise prompt anchored to real `path:line` references, edge cases and verification steps, without changing a single file.
+A read-only pre-flight for coding prompts. Type `/prompt add rate limiting to the API`, and your coding agent first reads the repo: the stack, the local conventions, and the few files where the change would land. It hands back a brief with the goal, where in the code to start, the constraints, and the questions still open. The brief tells the agent that does the work to plan before it writes code, with a grilling, research or planning skill if you have one. Nothing in your repo changes.
 
-You read that prompt, fix anything it got wrong, and give it to the agent that does the work.
+You read that brief, fix anything it got wrong, and give it to the agent that does the work.
+
+Want exact instructions instead? `/prompt xhigh …` also traces callers and tests, and writes a full implementation prompt with `path:line` references, edge cases and verification steps.
 
 ## Install
 
@@ -53,19 +55,27 @@ For example, `/prompt xhigh add rate limiting to the API`. Leave out the level a
 The answer always has the same shape:
 
 ````text
-prompt-recon · high · sources: AGENTS.md, README.md, package.json, graphify, 8 files
+prompt-recon · high · sources: AGENTS.md, README.md, package.json, graphify, 4 files
 
 ```markdown
 ## Goal
 …
-## Files
-- `src/middleware/index.ts:11`: register the limiter after auth
-- `src/middleware/rateLimit.ts` (new): the limiter factory
+## Plan first
+Don't change any code yet. Use the `grilling` skill to settle the open questions
+with me, then propose a plan and wait for my go-ahead before building.
+…
+## Starting points
+- `src/middleware/index.ts`: the middleware chain, in the order it runs
+…
+## Open questions
+- Limit per user or per IP? Suggested: per user, since auth runs first
 …
 ```
 
 Nothing was changed.
 ````
+
+The `## Plan first` section picks the next step by what is still open. Questions about what you want go to an interviewing skill such as `grilling`. Facts outside the repo, like a library's API, go to a research skill. A clear goal that spans several files goes to a planning skill or your agent's plan mode. It names a skill only if your agent has it; otherwise it describes the step in plain words.
 
 It only asks about intent the code can't answer, such as "per user or per IP?", and each question comes with a recommended default. At `high` it asks up to 5. At `xhigh` and `max` it keeps asking, a few at a time, until your intent is clear; say "you decide" to stop it early. When it can't ask, as in a headless run, it uses the defaults and lists them under `## Assumptions`.
 
@@ -77,8 +87,8 @@ The level sets how much it reads and how much it writes. It doesn't change your 
 |---|---|---|---|---|
 | `low` | Nothing in the repo; rewrites from your prompt alone | Your prompt rewritten precisely, plus Assumptions | 0 | ≤ ~150 words |
 | `medium` | The stack: agent docs, README, manifests, graphify's report | Goal, Context, Areas involved (no file names), Approach, Conventions, Edge cases, Verify, Assumptions | 0 | ≤ ~300 |
-| `high` | `medium`, plus the specific files and symbols involved | Goal, Context, Files (`path:line` and why), Follow (an exemplar to copy), Edge cases, Assumptions, Verify, Out of scope | ≤ 5 | ≤ ~600 |
-| `xhigh` | `high`, plus callers, dependents and the tests that cover them | `high` plus Blast radius | until clear | ≤ ~900 |
+| `high` | `medium`, plus a few files where the change lands (about 5), only the relevant parts | A brief that has the agent plan first: Goal, Plan first, Context, Starting points, Constraints, Open questions, Assumptions, Done when | ≤ 5 | ≤ ~400 |
+| `xhigh` | `high`, plus the specific files and symbols involved, their callers and dependents, and the tests that cover them | A full implementation prompt: Goal, Context, Files (`path:line` and why), Blast radius, Follow (an exemplar to copy), Edge cases, Assumptions, Verify, Out of scope | until clear | ≤ ~900 |
 | `max` | `xhigh`, plus full call paths and the config, env and migrations touched | `xhigh`, then Alternatives and, for big work, ordered Sub-prompts | until clear | ≤ ~1,200 plus extras |
 
 ## Read-only guarantees

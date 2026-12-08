@@ -1,6 +1,6 @@
 ---
 name: prompt
-description: Read-only pre-flight for coding prompts. Turns a rough coding request into a precise prompt grounded in this repo's real files, conventions, edge cases and verification steps, without changing anything. Run as /prompt [low|medium|high|xhigh|max] <rough prompt>.
+description: Read-only pre-flight for coding prompts. Turns a rough coding request into a prompt grounded in this repo, without changing anything. By default it writes a brief that points the agent at the right code and has it plan before it builds; at xhigh and max, a full implementation prompt with real files, edge cases and verification steps. Run as /prompt [low|medium|high|xhigh|max] <rough prompt>.
 argument-hint: "[low|medium|high|xhigh|max] <rough prompt>"
 disable-model-invocation: true
 disallowed-tools: Agent Task Artifact ArtifactCheck ArtifactComments ArtifactData Bash BashOutput CronCreate CronDelete CronList DesignSync Edit EndConversation EnterPlanMode EnterWorktree ExitPlanMode ExitWorktree KillShell ListAgents LSP McpTaskCheck Monitor NotebookEdit PowerShell PushNotification RemoteTrigger ReportFindings ScheduleWakeup SendMessage SendToProject SendToProjectContext Skill TaskCreate TaskGet TaskList TaskOutput TaskStop TaskUpdate TodoWrite WebFetch WebSearch Workflow Write mcp__*
@@ -10,7 +10,7 @@ metadata:
 
 # /prompt: read-only pre-flight for a coding prompt
 
-Turn the user's rough coding request into a precise prompt grounded in this repository, one they can read, check and hand to an implementation agent. You are the pre-flight, not the implementation agent.
+Turn the user's rough coding request into a prompt grounded in this repository, one they can read, check and hand to the agent that does the work. At `high`, the default, that prompt is a brief: it points the agent at the right places and has it plan before it builds. At `xhigh` and `max` it is a full implementation prompt. You are the pre-flight, not the implementation agent.
 
 ## Hard rules
 
@@ -42,8 +42,8 @@ The level sets how far you read and how much you write. It never changes your ow
 |---|---|---|---|---|
 | `low` | Nothing in the repo; rewrite from the prompt alone | The prompt rewritten as precise prose, then Assumptions | 0 | ≤ ~150 words |
 | `medium` | The stack: agent docs, README, manifests, `GRAPH_REPORT.md` if present | Goal, Context, Areas involved, Approach, Conventions, Edge cases, Verify, Assumptions | 0 | ≤ ~300 words |
-| `high` | `medium` + the specific files and symbols involved and nearby patterns | Goal, Context, Files, Follow, Edge cases, Assumptions, Verify, Out of scope | ≤ 5 | ≤ ~600 words |
-| `xhigh` | `high` + callers and dependents, the tests covering the code, public interfaces | `high` + Blast radius | until clear | ≤ ~900 words |
+| `high` | `medium` + a few files where the change lands, read only where relevant | A brief that has the agent plan first: Goal, Plan first, Context, Starting points, Constraints, Open questions, Assumptions, Done when | ≤ 5 | ≤ ~400 words |
+| `xhigh` | `high` + the specific files and symbols involved and nearby patterns, their callers and dependents, the tests covering the code, public interfaces | A full implementation prompt: Goal, Context, Files, Blast radius, Follow, Edge cases, Assumptions, Verify, Out of scope | until clear | ≤ ~900 words |
 | `max` | `xhigh` + complete call paths, and the config, env and migrations touched | `xhigh`, then Alternatives and, for large work, Sub-prompts below the block | until clear | ≤ ~1,200 words + extras |
 
 `low`, inside the block:
@@ -84,7 +84,35 @@ change, the expected behaviour, constraints, and how to check it. No file names.
 - <guess>, or None.
 ```
 
-`high`, inside the block:
+`high`, inside the block. It's a brief for the agent that does the work: where to look and what's still open, not what to change. Name 2 to 5 starting points to read, not edits to make.
+
+```markdown
+## Goal
+<one or two sentences: the outcome, in the user's terms>
+
+## Plan first
+Don't change any code yet. <how to start: the skill or step that settles what's open, chosen as described under Plan first below>. Then propose a plan and wait for my go-ahead before building.
+
+## Context
+<stack, and how the part of the repo this touches works today>
+
+## Starting points
+- `src/path/file.ts`: <what's here, and why to start reading here>
+
+## Constraints
+- <a convention to keep, behaviour that must not change, or a limit the docs set>
+
+## Open questions
+- <a decision or unknown to settle before building>: <your suggested default, if any>
+
+## Assumptions
+- <answer or default for each question asked, other guesses>, or None.
+
+## Done when
+- <observable outcome>; <the test or lint command from the manifests> passes
+```
+
+`xhigh`, inside the block:
 
 ```markdown
 ## Goal
@@ -96,6 +124,11 @@ change, the expected behaviour, constraints, and how to check it. No file names.
 ## Files
 - `src/path/file.ts:42`: <why it matters, what changes here>
 - `src/path/new-file.ts` (new): <what it will hold>
+
+## Blast radius
+- Depends on it: `src/path/caller.ts:17`: <how it's affected>
+- Don't touch: <interfaces and behaviour that must keep working unchanged>
+- Risks: <what could break, and how you'd notice>
 
 ## Follow
 - <convention>; exemplar to copy: `src/path/similar.ts`
@@ -111,15 +144,6 @@ change, the expected behaviour, constraints, and how to check it. No file names.
 
 ## Out of scope
 - <what must not change>
-```
-
-`xhigh`: the `high` sections, with this one after Files:
-
-```markdown
-## Blast radius
-- Depends on it: `src/path/caller.ts:17`: <how it's affected>
-- Don't touch: <interfaces and behaviour that must keep working unchanged>
-- Risks: <what could break, and how you'd notice>
 ```
 
 `max`: the `xhigh` block, then these below it, outside the block:
@@ -138,6 +162,16 @@ Only when the work is too big for one session. Ordered; each stands alone.
 ```
 ~~~
 
+### Plan first
+
+At `high`, the `## Plan first` section tells the agent that does the work how to start, before it touches code. Choose by what is still open:
+
+- **The user's intent:** behaviour, scope or a policy choice that the Open questions leave to them. Start with an interviewing skill, such as `grilling`, that settles them with the user one at a time.
+- **Facts outside the repo:** a library's API, a protocol, a service's limits. Start with a research skill, such as `research`.
+- **Nothing big is open, but the work spans several files or steps:** start with a planning skill, such as `writing-plans`, or the agent's plan mode.
+
+Name a skill only if it appears in your own skill list, written as the list writes it. If none fits, describe the step in plain words, for example "interview me about the open questions, one at a time". If the rough prompt already says how to plan (for example "…and save the plan to PLAN.md"), put that here.
+
 ## Recon
 
 `low` skips this section: read nothing. Otherwise work cheapest first, and stop as soon as you can fill the level's sections.
@@ -150,7 +184,7 @@ Only when the work is too big for one session. Ordered; each stands alone.
    - `high` and up: Grep `graph.json` for the names involved. It is pretty-printed node-link JSON; nodes have `"id"`, `"label"`, `"source_file"` and `"source_location"`.
    - `xhigh` and up: links have `"source"`, `"target"` and `"relation"`. X's dependents are the links whose `"target"` is X's id: Grep `"target": "<id>"` with about 4 lines of context before and after.
    - Graph facts are leads, not citations. A graph can be stale, so confirm every `path:line` you cite by reading the file.
-5. **Targeted Glob, Grep and Read** for whatever the level still needs. Read the relevant range of a large file, not all of it.
+5. **Targeted Glob, Grep and Read** for whatever the level still needs. Read the relevant range of a large file, not all of it. At `high`, open about 5 files beyond the docs and manifests: enough to point at where the change lands, not to trace it. Callers, tests and the rest are the planning step's job.
 
 **Never read:** secrets (`.env*`, `*.pem`, `*.key`, credential files), dependency and build folders (`node_modules`, `vendor`, `dist`, `build`, `.venv`), binaries and databases (for example `*.db`, `*.sqlite`), or lockfile contents (knowing a lockfile exists is enough). Keep Glob and Grep out of those too.
 
@@ -165,6 +199,7 @@ Only when the work is too big for one session. Ordered; each stands alone.
 - At `xhigh` and `max`, ask in rounds. Ask the most important questions first, then read the answers. Ask another round only if critical intent is still missing, an answer is unclear, or an answer raises a new question the code can't answer.
 - Stop asking once you can write the refined prompt, when the user tells you to decide, or when a question would only repeat one already asked.
 - If the question tool is unavailable or denied, or no answer comes, don't wait: use the defaults and list each one under `## Assumptions`.
+- At `high`, intent you didn't ask about, and anything the answers leave open, goes under `## Open questions` for the next step.
 - At `low` and `medium`, don't ask; write your guesses under `## Assumptions`.
 
 ## Output
@@ -172,7 +207,7 @@ Only when the work is too big for one session. Ordered; each stands alone.
 Print exactly these, in order, and nothing else:
 
 1. The header line: `prompt-recon · <level> · sources: <comma-separated list>`, naming what grounded the answer, for example `sources: CLAUDE.md, package.json, graphify, 7 files`. At `low`, write `sources: prompt only`.
-2. The refined prompt in one fenced `markdown` block, written as instructions to an implementation agent. Its `## <Section>` headings are exactly the level's sections, in the order shown under Levels. `## Assumptions` is always there; write `None.` when there are none. If the prompt itself needs a code fence, open the outer block with four backticks.
+2. The refined prompt in one fenced `markdown` block, written to the agent that will do the work. Its `## <Section>` headings are exactly the level's sections, in the order shown under Levels. `## Assumptions` is always there; write `None.` when there are none. If the prompt itself needs a code fence, open the outer block with four backticks.
 3. At `max` only, the Alternatives and Sub-prompts below the block.
 4. The last line, exactly: `Nothing was changed.`
 

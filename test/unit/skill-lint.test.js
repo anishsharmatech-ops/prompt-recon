@@ -110,6 +110,46 @@ test('question limits: 5 at high, until intent is clear at xhigh and max (issue 
   assert.match(section, /up to 4/);
 });
 
+// The headings of the first fenced block after the line that introduces a level's skeleton.
+function skeletonHeadings(body, level) {
+  const lines = body.split(/\r?\n/);
+  const start = lines.findIndex((l) => l.startsWith(`\`${level}\`, inside the block`));
+  if (start < 0) return null;
+  const open = lines.findIndex((l, i) => i > start && /^(`{3,}|~{3,})/.test(l));
+  const fence = /^(`{3,}|~{3,})/.exec(lines[open])[1];
+  const close = lines.findIndex((l, i) => i > open && l.trim() === fence);
+  return lines.slice(open + 1, close).filter((l) => /^## /.test(l)).map((l) => l.slice(3).trim());
+}
+
+test('each level skeleton lists exactly its sections, in order', () => {
+  const { body } = parseFrontmatter(read('SKILL.md'));
+  for (const l of ['low', 'medium', 'high', 'xhigh']) {
+    assert.deepEqual(skeletonHeadings(body, l), LEVEL_SECTIONS[l], `skeleton for ${l}`);
+  }
+  assert.ok(body.includes('`max`: the `xhigh` block'), 'max builds on the xhigh block');
+});
+
+test('high is a plan-first brief; xhigh and max keep the full implementation prompt', () => {
+  assert.deepEqual(LEVEL_SECTIONS.high,
+    ['Goal', 'Plan first', 'Context', 'Starting points', 'Constraints', 'Open questions', 'Assumptions', 'Done when']);
+  const full = ['Goal', 'Context', 'Files', 'Blast radius', 'Follow', 'Edge cases', 'Assumptions', 'Verify', 'Out of scope'];
+  assert.deepEqual(LEVEL_SECTIONS.xhigh, full);
+  assert.deepEqual(LEVEL_SECTIONS.max, [...full, 'Alternatives']);
+
+  const { body } = parseFrontmatter(read('SKILL.md'));
+  const row = body.split('\n').find((line) => line.startsWith('| `high` |')).split('|').map((c) => c.trim());
+  assert.match(row[2], /\bfew files\b/, 'high reads a few files, not everything involved');
+  assert.match(row[3], /Plan first/);
+  assert.equal(row[5], '≤ ~400 words');
+  const recon = body.split('## Recon')[1].split('\n## ')[0];
+  assert.match(recon, /`high`[^\n]*about 5 files/, 'Recon gives high a file budget');
+
+  // How the brief picks the follow-on step, and the rule against naming skills the agent lacks.
+  const plan = body.split('\n').filter((l) => /Plan first/.test(l)).join('\n') + body.split('### Plan first')[1];
+  assert.ok(body.includes('### Plan first'), 'SKILL.md explains the Plan first section');
+  for (const re of [/grill/i, /research/i, /plan mode/i, /skill list/i]) assert.match(plan, re);
+});
+
 test('Codex openai.yaml turns off implicit invocation and carries the marker', () => {
   const y = read(path.join('agents', 'openai.yaml'));
   assert.ok(y.includes('allow_implicit_invocation: false'));

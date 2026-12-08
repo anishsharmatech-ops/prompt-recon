@@ -63,21 +63,21 @@ const GOOD_HIGH = [
   '```markdown',
   '## Goal',
   'Limit requests per user.',
+  '## Plan first',
+  "Don't change any code yet. Use the `grilling` skill to settle the open questions, then plan.",
   '## Context',
   'Express app built in `src/app.ts:8`.',
-  '## Files',
-  '- `src/middleware/index.ts:12`: register the limiter after auth',
-  '- `src/middleware/rateLimit.ts` (new): the limiter factory',
-  '## Follow',
-  '- exemplar: `src/middleware/requestId.ts`',
-  '## Edge cases',
-  '- unauthenticated requests',
+  '## Starting points',
+  '- `src/middleware/index.ts`: where middleware is registered, in order',
+  '- `src/middleware/requestId.ts`: a small middleware to model one on',
+  '## Constraints',
+  '- errors go through `src/errors.ts`',
+  '## Open questions',
+  '- per user or per IP?',
   '## Assumptions',
   'None.',
-  '## Verify',
-  '- `npm test`',
-  '## Out of scope',
-  '- distributed limits',
+  '## Done when',
+  '- `npm test` passes',
   '```',
   '',
   'Nothing was changed.',
@@ -90,6 +90,8 @@ test('checkOutput accepts a well-formed high answer', () => {
 test('checkOutput reports each kind of problem', () => {
   const xhigh = GOOD_HIGH.replace('· high ·', '· xhigh ·');
   assert.ok(checkOutput(xhigh, 'xhigh', FIX).some((p) => /Blast radius/.test(p)));
+  const noPlan = GOOD_HIGH.replace('## Plan first', '## Approach');
+  assert.ok(checkOutput(noPlan, 'high', FIX).some((p) => /Plan first/.test(p)));
   assert.ok(checkOutput(GOOD_HIGH, 'medium', FIX).some((p) => /level/.test(p)));
   const missing = GOOD_HIGH.replace('src/middleware/requestId.ts', 'src/middleware/cors.ts');
   assert.ok(checkOutput(missing, 'high', FIX).some((p) => /src\/middleware\/cors\.ts/.test(p)));

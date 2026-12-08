@@ -7,11 +7,12 @@ const SKILL_DIR = path.join(__dirname, '..', 'skill', 'prompt');
 const LEVELS = ['low', 'medium', 'high', 'xhigh', 'max'];
 const DEFAULT_LEVEL = 'high';
 
+// high is a brief that has the next agent plan first; xhigh and max are full implementation prompts.
 const XHIGH = ['Goal', 'Context', 'Files', 'Blast radius', 'Follow', 'Edge cases', 'Assumptions', 'Verify', 'Out of scope'];
 const LEVEL_SECTIONS = {
   low: ['Assumptions'],
   medium: ['Goal', 'Context', 'Areas involved', 'Approach', 'Conventions', 'Edge cases', 'Verify', 'Assumptions'],
-  high: ['Goal', 'Context', 'Files', 'Follow', 'Edge cases', 'Assumptions', 'Verify', 'Out of scope'],
+  high: ['Goal', 'Plan first', 'Context', 'Starting points', 'Constraints', 'Open questions', 'Assumptions', 'Done when'],
   xhigh: XHIGH,
   max: [...XHIGH, 'Alternatives'],
 };
