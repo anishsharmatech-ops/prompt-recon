@@ -46,7 +46,7 @@ To type `prompt-recon` instead of `node bin/prompt-recon.js`, run `npm link` onc
 | Claude Code | `/prompt [level] <rough prompt>` |
 | OpenCode | `/prompt [level] <rough prompt>` |
 | Codex | `$prompt [level] <rough prompt>` |
-| Other agents that read `~/.agents/skills` | the agent's own way of running the `prompt` skill |
+| Other agents that read `~/.agents/skills`, such as Antigravity | the agent's own way of running the `prompt` skill |
 
 For example, `/prompt xhigh add rate limiting to the API`. Leave out the level and you get `high`. If your prompt happens to start with a level word used as plain English, such as `/prompt max out the db pool`, it is read as a prompt at `high`, and the header says so.
 
@@ -94,6 +94,7 @@ What "enforced" doesn't cover:
 
 - **Claude Code's block lasts for the turn that runs `/prompt`.** Questions go through AskUserQuestion, so they stay inside that turn. Once you send your next message, your normal tools are back.
 - **The deny list names today's tools.** A tool Claude Code adds later isn't blocked until the list is updated. The end-to-end test fails when a headless (`claude -p`) session offers a tool that is neither allowed nor denied. Tools that only exist in interactive sessions, such as the Artifact tools, are on the list because Claude Code's own read-only agents deny them, and the headless test can't see them.
+- **Hooks that track changes.** Some setups add a hook that logs whether a session changed files and won't let it finish until tests pass, such as the Gravitas plugin for Antigravity. Such hooks count any shell command they can't classify as a write, including PowerShell's `Get-ChildItem`. So the skill lists and reads with the agent's file tools, or with `ls`, `cat`, `rg` and `git`, which these hooks recognise. If a hook still demands a write or a test run, `/prompt` says it's read-only and stops ([#1](https://github.com/anishsharmatech-ops/prompt-recon/issues/1)).
 - **MCP tools** are denied with the wildcard `mcp__*`. Claude Code's documentation doesn't say whether skill frontmatter accepts a wildcard, so it was tested: with the wildcard, a skill couldn't use a loaded MCP tool that the command line explicitly allowed; without it, the same tool ran (Claude Code 2.1.339).
 
 ## Reusing work

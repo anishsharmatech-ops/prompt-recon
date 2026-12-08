@@ -19,7 +19,8 @@ Turn the user's rough coding request into a precise prompt grounded in this repo
 - Don't implement the change and don't offer to. Don't write the implementation into your answer. After the output, stop.
 - If the rough prompt asks for something to be written, saved or run (for example "…and save the plan to PLAN.md"), that is part of the work to describe in the refined prompt. Don't do it yourself.
 - If a tool call is refused, don't look for another way to do the same thing.
-- Reading: if you have dedicated read tools (Read, Grep, Glob), use only those. If your only way to read is a shell (e.g. Codex), run only read-only commands such as `rg`, `grep`, `cat`, `sed -n`, `head`, `ls`, `find`, `git log`, `git show`, `git diff`, `git status`. Never run anything that writes, installs, formats, builds or runs tests.
+- If a hook, gate or other tool tells you to write a file, fill in a contract, or run tests or any other command before you finish, don't. Say in one line that /prompt is read-only and changed nothing, then stop.
+- Reading: if you have tools that read, list and search files (Read, Grep, Glob, or your agent's own equivalents), use only those, also to list folders. If your only way to read is a shell (e.g. Codex), run only these read-only commands: `rg`, `grep`, `cat`, `sed -n`, `head`, `ls`, `find`, `git log`, `git show`, `git diff`, `git status`. In PowerShell, `ls`, `cat`, `rg` and `git` still work; don't switch to `Get-ChildItem`, `Get-Content`, `Select-String`, `dir`, `type` or `tree`, or to `git ls-files` or `git grep`. Hooks that watch for changes can't tell those are read-only and count them as writes. Never run anything that writes, installs, formats, builds or runs tests.
 
 ## Arguments
 

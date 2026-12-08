@@ -73,6 +73,18 @@ test('body carries the required strings', () => {
   for (const s of required) assert.ok(body.includes(s), `SKILL.md body is missing: ${s}`);
 });
 
+test('hard rules keep reads recognisable to change-tracking hooks (issue #1)', () => {
+  const { body } = parseFrontmatter(read('SKILL.md'));
+  const rules = body.split('## Hard rules')[1].split('\n## ')[0];
+  // Hooks such as Gravitas count shell commands they can't classify as writes.
+  for (const s of ['Get-ChildItem', 'Get-Content', 'Select-String', 'git ls-files', 'git grep']) {
+    assert.ok(rules.includes(`\`${s}\``), `Hard rules should warn against \`${s}\``);
+  }
+  const hookRule = rules.split('\n- ').find((r) => /\bhook/i.test(r) && /run tests/i.test(r));
+  assert.ok(hookRule, 'Hard rules need a rule for hooks that demand writes or tests');
+  assert.match(hookRule, /read-only/);
+});
+
 test('Codex openai.yaml turns off implicit invocation and carries the marker', () => {
   const y = read(path.join('agents', 'openai.yaml'));
   assert.ok(y.includes('allow_implicit_invocation: false'));

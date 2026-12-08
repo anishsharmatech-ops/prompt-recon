@@ -33,7 +33,8 @@ test('--version prints the version', () => {
     const r = s.run(['--version']);
     assert.equal(r.code, 0);
     assert.equal(r.out.trim(), VERSION);
-    assert.equal(VERSION, '0.1.0');
+    assert.equal(VERSION, require('../../package.json').version);
+    assert.match(VERSION, /^\d+\.\d+\.\d+$/);
   } finally { s.done(); }
 });
 
@@ -43,7 +44,7 @@ test('install writes the canonical skill and prints the agent table', () => {
     const r = s.run(['install']);
     assert.equal(r.code, 0, r.err);
     assert.ok(fs.existsSync(path.join(s.canonical, 'SKILL.md')));
-    assert.match(r.out, /^prompt-recon 0\.1\.0 · install \(global\)$/m);
+    assert.ok(r.out.split(/\r?\n/).includes(`prompt-recon ${VERSION} · install (global)`), r.out);
     assert.match(r.out, /^ {2}Claude Code {2}\/prompt \[level\] <rough prompt> {2}read-only: enforced$/m);
     assert.match(r.out, /^ {2}OpenCode {5}\/prompt \[level\] <rough prompt> {2}read-only: enforced$/m);
     assert.match(r.out, /^ {2}Codex {8}\$prompt \[level\] <rough prompt> {2}read-only: instructed \(add --codex-profile, then start Codex with: codex -p prompt-recon\)$/m);
