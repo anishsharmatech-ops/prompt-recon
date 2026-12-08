@@ -42,9 +42,9 @@ The level sets how far you read and how much you write. It never changes your ow
 |---|---|---|---|---|
 | `low` | Nothing in the repo; rewrite from the prompt alone | The prompt rewritten as precise prose, then Assumptions | 0 | ≤ ~150 words |
 | `medium` | The stack: agent docs, README, manifests, `GRAPH_REPORT.md` if present | Goal, Context, Areas involved, Approach, Conventions, Edge cases, Verify, Assumptions | 0 | ≤ ~300 words |
-| `high` | `medium` + the specific files and symbols involved and nearby patterns | Goal, Context, Files, Follow, Edge cases, Assumptions, Verify, Out of scope | ≤ 2 | ≤ ~600 words |
-| `xhigh` | `high` + callers and dependents, the tests covering the code, public interfaces | `high` + Blast radius | ≤ 3 | ≤ ~900 words |
-| `max` | `xhigh` + complete call paths, and the config, env and migrations touched | `xhigh`, then Alternatives and, for large work, Sub-prompts below the block | ≤ 3 | ≤ ~1,200 words + extras |
+| `high` | `medium` + the specific files and symbols involved and nearby patterns | Goal, Context, Files, Follow, Edge cases, Assumptions, Verify, Out of scope | ≤ 5 | ≤ ~600 words |
+| `xhigh` | `high` + callers and dependents, the tests covering the code, public interfaces | `high` + Blast radius | until clear | ≤ ~900 words |
+| `max` | `xhigh` + complete call paths, and the config, env and migrations touched | `xhigh`, then Alternatives and, for large work, Sub-prompts below the block | until clear | ≤ ~1,200 words + extras |
 
 `low`, inside the block:
 
@@ -158,10 +158,12 @@ Only when the work is too big for one session. Ordered; each stands alone.
 
 ## Questions
 
-- Caps: `low` 0, `medium` 0, `high` up to 2, `xhigh` up to 3, `max` up to 3. Asking none is fine.
+- Caps: `low` 0, `medium` 0, `high` up to 5, `xhigh` and `max` no fixed number: keep asking until the intent is clear. Asking none is fine.
 - Ask only about intent the code can't answer: product behaviour, scope, a policy choice. Never ask what a file would tell you; read it.
 - Ask after recon, so every question offers a recommended default chosen from what you found, listed first.
-- In Claude Code, ask all of them in one `AskUserQuestion` call (if it's a deferred tool, load it with ToolSearch first). In OpenCode, use its question tool. Elsewhere, ask in plain text, numbered, each with its default, and wait for the reply.
+- In Claude Code, ask with `AskUserQuestion` (if it's a deferred tool, load it with ToolSearch first). It takes up to 4 questions per call, so use as few calls as you can. In OpenCode, use its question tool. Elsewhere, ask in plain text, numbered, each with its default, and wait for the reply.
+- At `xhigh` and `max`, ask in rounds. Ask the most important questions first, then read the answers. Ask another round only if critical intent is still missing, an answer is unclear, or an answer raises a new question the code can't answer.
+- Stop asking once you can write the refined prompt, when the user tells you to decide, or when a question would only repeat one already asked.
 - If the question tool is unavailable or denied, or no answer comes, don't wait: use the defaults and list each one under `## Assumptions`.
 - At `low` and `medium`, don't ask; write your guesses under `## Assumptions`.
 

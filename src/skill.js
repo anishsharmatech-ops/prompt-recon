@@ -15,7 +15,8 @@ const LEVEL_SECTIONS = {
   xhigh: XHIGH,
   max: [...XHIGH, 'Alternatives'],
 };
-const QUESTION_CAPS = { low: 0, medium: 0, high: 2, xhigh: 3, max: 3 };
+// Most clarifying questions per run; null = no fixed cap: ask in rounds until intent is clear.
+const QUESTION_CAPS = { low: 0, medium: 0, high: 5, xhigh: null, max: null };
 const CLAUDE_ALLOWED_TOOLS = ['Read', 'Grep', 'Glob', 'AskUserQuestion', 'ToolSearch'];
 const MARKER_KEY = 'prompt-recon-generated';
 const SKILL_SOURCES = ['SKILL.md', path.join('agents', 'openai.yaml')];

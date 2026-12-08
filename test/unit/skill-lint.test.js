@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { parseFrontmatter } = require('../../src/frontmatter');
 const {
-  SKILL_DIR, LEVELS, LEVEL_SECTIONS, CLAUDE_ALLOWED_TOOLS,
+  SKILL_DIR, LEVELS, LEVEL_SECTIONS, QUESTION_CAPS, CLAUDE_ALLOWED_TOOLS,
   readMarker, skillFiles, skillBody, parseDisallowed,
 } = require('../../src/skill');
 
@@ -83,6 +83,31 @@ test('hard rules keep reads recognisable to change-tracking hooks (issue #1)', (
   const hookRule = rules.split('\n- ').find((r) => /\bhook/i.test(r) && /run tests/i.test(r));
   assert.ok(hookRule, 'Hard rules need a rule for hooks that demand writes or tests');
   assert.match(hookRule, /read-only/);
+});
+
+test('question limits: 5 at high, until intent is clear at xhigh and max (issue #2)', () => {
+  assert.deepEqual(QUESTION_CAPS, { low: 0, medium: 0, high: 5, xhigh: null, max: null });
+  const { body } = parseFrontmatter(read('SKILL.md'));
+  const cell = (cap) => (cap === null ? 'until clear' : cap === 0 ? '0' : `≤ ${cap}`);
+  for (const l of LEVELS) {
+    const row = body.split('\n').find((line) => line.startsWith(`| \`${l}\` |`));
+    assert.ok(row, `levels table has no row for ${l}`);
+    assert.equal(row.split('|')[4].trim(), cell(QUESTION_CAPS[l]), `levels table: questions for ${l}`);
+  }
+  const section = body.split('## Questions')[1].split('\n## ')[0];
+  const caps = section.split('\n').find((line) => line.startsWith('- Caps:'));
+  assert.ok(caps, 'Questions section needs a "- Caps:" line');
+  for (const l of LEVELS) {
+    const c = QUESTION_CAPS[l];
+    if (c === 0) assert.ok(caps.includes(`\`${l}\` 0`), `caps line: ${l} 0`);
+    else if (c !== null) assert.ok(caps.includes(`\`${l}\` up to ${c}`), `caps line: ${l} up to ${c}`);
+    else assert.match(caps, new RegExp(`\`${l}\`[^.]*until`), `caps line: ${l} until intent is clear`);
+  }
+  // Uncapped levels ask in rounds, and must know when to stop.
+  assert.match(section, /round/i);
+  assert.match(section, /to decide/);
+  assert.match(section, /repeat/);
+  assert.match(section, /up to 4/);
 });
 
 test('Codex openai.yaml turns off implicit invocation and carries the marker', () => {

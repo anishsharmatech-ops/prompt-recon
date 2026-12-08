@@ -67,7 +67,7 @@ prompt-recon · high · sources: AGENTS.md, README.md, package.json, graphify, 8
 Nothing was changed.
 ````
 
-It asks at most a couple of questions, and only about intent the code can't answer, such as "per user or per IP?". Each question comes with a recommended default. When it can't ask, as in a headless run, it uses the defaults and lists them under `## Assumptions`.
+It only asks about intent the code can't answer, such as "per user or per IP?", and each question comes with a recommended default. At `high` it asks up to 5. At `xhigh` and `max` it keeps asking, a few at a time, until your intent is clear; say "you decide" to stop it early. When it can't ask, as in a headless run, it uses the defaults and lists them under `## Assumptions`.
 
 ## Levels
 
@@ -77,9 +77,9 @@ The level sets how much it reads and how much it writes. It doesn't change your 
 |---|---|---|---|---|
 | `low` | Nothing in the repo; rewrites from your prompt alone | Your prompt rewritten precisely, plus Assumptions | 0 | ≤ ~150 words |
 | `medium` | The stack: agent docs, README, manifests, graphify's report | Goal, Context, Areas involved (no file names), Approach, Conventions, Edge cases, Verify, Assumptions | 0 | ≤ ~300 |
-| `high` | `medium`, plus the specific files and symbols involved | Goal, Context, Files (`path:line` and why), Follow (an exemplar to copy), Edge cases, Assumptions, Verify, Out of scope | ≤ 2 | ≤ ~600 |
-| `xhigh` | `high`, plus callers, dependents and the tests that cover them | `high` plus Blast radius | ≤ 3 | ≤ ~900 |
-| `max` | `xhigh`, plus full call paths and the config, env and migrations touched | `xhigh`, then Alternatives and, for big work, ordered Sub-prompts | ≤ 3 | ≤ ~1,200 plus extras |
+| `high` | `medium`, plus the specific files and symbols involved | Goal, Context, Files (`path:line` and why), Follow (an exemplar to copy), Edge cases, Assumptions, Verify, Out of scope | ≤ 5 | ≤ ~600 |
+| `xhigh` | `high`, plus callers, dependents and the tests that cover them | `high` plus Blast radius | until clear | ≤ ~900 |
+| `max` | `xhigh`, plus full call paths and the config, env and migrations touched | `xhigh`, then Alternatives and, for big work, ordered Sub-prompts | until clear | ≤ ~1,200 plus extras |
 
 ## Read-only guarantees
 
