@@ -1,0 +1,91 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const { parseFrontmatter } = require('../../src/frontmatter');
+const {
+  SKILL_DIR, LEVELS, LEVEL_SECTIONS, CLAUDE_ALLOWED_TOOLS,
+  readMarker, skillFiles, skillBody, parseDisallowed,
+} = require('../../src/skill');
+
+const read = (rel) => fs.readFileSync(path.join(SKILL_DIR, rel), 'utf8');
+
+test('SKILL.md frontmatter fields', () => {
+  const { data } = parseFrontmatter(read('SKILL.md'));
+  assert.equal(data.name, 'prompt');
+  assert.equal(data.name, path.basename(SKILL_DIR));
+  assert.ok(data.description.length >= 1 && data.description.length <= 1024, `description is ${data.description.length} chars`);
+  assert.equal(data['disable-model-invocation'], 'true');
+  assert.equal(data['argument-hint'], '[low|medium|high|xhigh|max] <rough prompt>');
+  assert.equal(data.metadata['prompt-recon-generated'], '{{VERSION}}');
+});
+
+test('SKILL.md is under 500 lines', () => {
+  const lines = read('SKILL.md').split(/\r?\n/).length;
+  assert.ok(lines < 500, `SKILL.md has ${lines} lines`);
+});
+
+test('deny list covers every side-effect tool and none of the allowed ones', () => {
+  const denied = parseDisallowed(read('SKILL.md'));
+  for (const t of ['Edit', 'Write', 'NotebookEdit', 'Bash', 'PowerShell', 'Agent', 'Task', 'Skill', 'Artifact', 'ArtifactComments', 'ArtifactData', 'ArtifactCheck', 'EnterWorktree', 'ExitWorktree', 'WebFetch', 'WebSearch', 'mcp__*']) {
+    assert.ok(denied.includes(t), `disallowed-tools is missing ${t}`);
+  }
+  assert.deepEqual(denied.filter((t) => CLAUDE_ALLOWED_TOOLS.includes(t)), []);
+});
+
+test('body has the six sections in order', () => {
+  const { body } = parseFrontmatter(read('SKILL.md'));
+  const headings = ['## Hard rules', '## Arguments', '## Levels', '## Recon', '## Questions', '## Output'];
+  // Level skeletons sit in fenced blocks; their "## " lines aren't headings of SKILL.md.
+  const found = [];
+  let fence = null;
+  for (const line of body.split(/\r?\n/)) {
+    const m = /^(`{3,}|~{3,})/.exec(line);
+    if (fence === null && m) fence = m[1];
+    else if (fence !== null && line.trim() === fence) fence = null;
+    else if (fence === null && /^## /.test(line)) found.push(line);
+  }
+  assert.equal(fence, null, 'SKILL.md has an unclosed code fence');
+  assert.deepEqual(found, headings);
+});
+
+test('body carries the required strings', () => {
+  const { body } = parseFrontmatter(read('SKILL.md'));
+  const required = [
+    '$ARGUMENTS',
+    'Usage: /prompt [low|medium|high|xhigh|max] <rough prompt>',
+    'prompt-recon · ',
+    'Nothing was changed.',
+    ' (new)',
+    'AskUserQuestion',
+    'GRAPH_REPORT.md',
+    'graph.json',
+    '"target"',
+    '.env',
+    'node_modules',
+    'None.',
+    'Sub-prompts',
+    "isn't a request",
+    ...LEVELS.map((l) => `\`${l}\``),
+    ...[...new Set(Object.values(LEVEL_SECTIONS).flat())].map((s) => `## ${s}`),
+  ];
+  for (const s of required) assert.ok(body.includes(s), `SKILL.md body is missing: ${s}`);
+});
+
+test('Codex openai.yaml turns off implicit invocation and carries the marker', () => {
+  const y = read(path.join('agents', 'openai.yaml'));
+  assert.ok(y.includes('allow_implicit_invocation: false'));
+  // The raw source holds the placeholder; readMarker finds the rendered version (checked below).
+  assert.ok(/^# prompt-recon-generated: \{\{VERSION\}\}$/m.test(y), 'openai.yaml has no marker placeholder');
+});
+
+test('skillFiles and skillBody render the version', () => {
+  const files = skillFiles('9.9.9');
+  assert.deepEqual(files.map((f) => f.rel.split(path.sep).join('/')), ['SKILL.md', 'agents/openai.yaml']);
+  for (const f of files) {
+    assert.ok(!f.content.includes('{{VERSION}}'), `${f.rel} still has {{VERSION}}`);
+    assert.equal(readMarker(f.content), '9.9.9');
+  }
+  assert.ok(!skillBody('9.9.9').startsWith('---'));
+});

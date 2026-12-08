@@ -1,0 +1,40 @@
+{
+  "name": "prompt-recon",
+  "version": "0.1.0",
+  "description": "Read-only pre-flight for coding prompts: /prompt turns a rough request into a precise prompt grounded in your repo, for Claude Code, OpenCode and Codex.",
+  "bin": {
+    "prompt-recon": "bin/prompt-recon.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "skill",
+    "hosts"
+  ],
+  "engines": {
+    "node": ">=16.17"
+  },
+  "scripts": {
+    "test": "node test/run.js",
+    "e2e": "node test/e2e/run.js",
+    "prepublishOnly": "npm test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/anishsharmatech-ops/prompt-recon.git"
+  },
+  "homepage": "https://github.com/anishsharmatech-ops/prompt-recon#readme",
+  "bugs": {
+    "url": "https://github.com/anishsharmatech-ops/prompt-recon/issues"
+  },
+  "keywords": [
+    "agent-skill",
+    "claude-code",
+    "opencode",
+    "codex",
+    "prompt",
+    "skill",
+    "read-only"
+  ],
+  "license": "MIT"
+}
