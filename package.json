@@ -1,6 +1,6 @@
 {
   "name": "prompt-recon",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Read-only pre-flight for coding prompts: /prompt turns a rough request into a precise prompt grounded in your repo, for Claude Code, OpenCode and Codex.",
   "bin": {
     "prompt-recon": "bin/prompt-recon.js"
