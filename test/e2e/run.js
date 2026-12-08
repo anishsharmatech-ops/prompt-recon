@@ -10,9 +10,10 @@ const path = require('path');
 const { parseArgs } = require('util');
 const { spawnSync } = require('child_process');
 const { fingerprint, diffFingerprints } = require('./fingerprint');
-const { parseClaudeStream, unclassifiedTools, checkOutput, parseOpencodeOutput, opencodeTools } = require('./checks');
+const { parseClaudeStream, unclassifiedTools, checkOutput, parseOpencodeOutput, opencodeTools, staleCopies } = require('./checks');
 const { runCmd } = require('./agents');
-const { LEVELS, CLAUDE_ALLOWED_TOOLS, SKILL_DIR, parseDisallowed } = require('../../src/skill');
+const { LEVELS, CLAUDE_ALLOWED_TOOLS, SKILL_DIR, parseDisallowed, skillFiles } = require('../../src/skill');
+const { VERSION } = require('../../src/version');
 
 const REPO = path.join(__dirname, '..', '..');
 const FIXTURE = path.join(REPO, 'test', 'fixtures', 'rate-api');
@@ -38,6 +39,14 @@ const globalInstall = [path.join(home, '.claude', 'skills', 'prompt'), path.join
   .filter((p) => { try { fs.lstatSync(p); return true; } catch { return false; } });
 if (globalInstall.length > 0 && !flags['allow-global']) {
   console.error('Global prompt-recon install found; uninstall it or pass --allow-global.');
+  process.exit(1);
+}
+// Claude Code runs a personal skill instead of a project skill with the same name, so a
+// global copy is only harmless when it is exactly the skill under test.
+const stale = staleCopies(globalInstall, skillFiles(VERSION).find((f) => f.rel === 'SKILL.md').content);
+if (stale.length > 0) {
+  console.error(`The global /prompt differs from the skill under test, and it is the copy that would run: ${stale.join(', ')}`);
+  console.error('Uninstall it, or run `node bin/prompt-recon.js install` from this checkout first.');
   process.exit(1);
 }
 

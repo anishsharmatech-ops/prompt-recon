@@ -151,7 +151,7 @@ npm test       # unit tests, no network, a few seconds
 npm run e2e    # real runs in Claude Code, Codex and OpenCode against test/fixtures/rate-api
 ```
 
-The end-to-end run needs the `claude`, `codex` and `opencode` CLIs installed and signed in. Run one agent with `npm run e2e -- --only claude` (or `codex`, `opencode`), and pick Claude Code levels with `--levels high,max`. It refuses to start while `/prompt` is installed globally, because that copy could be the one that runs instead of the one under test. Uninstall it first, or pass `--allow-global` if both copies are the same version.
+The end-to-end run needs the `claude`, `codex` and `opencode` CLIs installed and signed in. Run one agent with `npm run e2e -- --only claude` (or `codex`, `opencode`), and pick Claude Code levels with `--levels high,max`. It refuses to start while `/prompt` is installed globally, because Claude Code runs a personal skill instead of a project skill with the same name, so the global copy would be the one tested. Uninstall it first, or pass `--allow-global`, which the run accepts only when the global copy is exactly the skill under test (after `node bin/prompt-recon.js install` from the same checkout).
 
 The end-to-end run copies the fixture to a temp folder, installs `/prompt` into it, runs each agent, and fails if any file changed, if a non-read tool ran, or if Claude Code's answer is missing a section or cites a path that doesn't exist. It costs about $0.60 per Claude Code run. OpenCode uses a free model, which you can override with `PROMPT_RECON_E2E_OPENCODE_MODEL`.
 

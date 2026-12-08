@@ -5,7 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { fingerprint, diffFingerprints, DEFAULT_EXCLUDES } = require('../e2e/fingerprint');
-const { parseClaudeStream, unclassifiedTools, citedPaths, checkOutput, parseOpencodeOutput, opencodeTools } = require('../e2e/checks');
+const { parseClaudeStream, unclassifiedTools, citedPaths, checkOutput, parseOpencodeOutput, opencodeTools, staleCopies } = require('../e2e/checks');
 const { quoteWinArg } = require('../e2e/agents');
 const { CLAUDE_ALLOWED_TOOLS } = require('../../src/skill');
 
@@ -146,4 +146,21 @@ test('opencodeTools lists each tool call with its status', () => {
 
 test('quoteWinArg quotes and escapes double quotes', () => {
   assert.equal(quoteWinArg('a "b" c'), '"a \\"b\\" c"');
+});
+
+// Claude Code runs a personal skill over a project skill with the same name, so a global
+// copy that differs from the skill under test would be the one the E2E run exercises.
+test('staleCopies lists global copies whose SKILL.md differs from the skill under test', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pr stale '));
+  const copy = (name, text) => {
+    const d = path.join(tmp, name);
+    fs.mkdirSync(d);
+    fs.writeFileSync(path.join(d, 'SKILL.md'), text);
+    return d;
+  };
+  const same = copy('same', 'a\nb\n');
+  const crlf = copy('crlf', 'a\r\nb\r\n');
+  const old = copy('old', 'a\nc\n');
+  const missing = path.join(tmp, 'missing');
+  assert.deepEqual(staleCopies([same, crlf, old, missing], 'a\nb\n'), [old, missing]);
 });

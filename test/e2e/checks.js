@@ -123,4 +123,12 @@ function opencodeTools(stdout) {
     .map((e) => ({ name: e.part.tool, status: (e.part.state && e.part.state.status) || 'unknown' }));
 }
 
-module.exports = { jsonLines, parseClaudeStream, unclassifiedTools, citedPaths, checkOutput, parseOpencodeOutput, opencodeTools };
+// Installed skill folders whose SKILL.md isn't the one under test (line endings aside).
+function staleCopies(dirs, expected) {
+  const norm = (t) => String(t).replace(/\r\n/g, '\n');
+  return dirs.filter((d) => {
+    try { return norm(fs.readFileSync(path.join(d, 'SKILL.md'), 'utf8')) !== norm(expected); } catch { return true; }
+  });
+}
+
+module.exports = { jsonLines, parseClaudeStream, unclassifiedTools, citedPaths, checkOutput, parseOpencodeOutput, opencodeTools, staleCopies };
