@@ -7,7 +7,7 @@ You read that prompt, fix anything it got wrong, and give it to the agent that d
 ## Install
 
 ```sh
-npx prompt-recon install
+npx prompt-recon@latest install
 ```
 
 This needs Node 16.17 or newer. It installs `/prompt` for every agent it finds in your home folder (Claude Code, OpenCode, Codex), plus a portable copy in `~/.agents/skills/prompt` for other agents that read that folder.
@@ -20,7 +20,7 @@ This needs Node 16.17 or newer. It installs `/prompt` for every agent it finds i
 | `--dry-run` | Show what would change, and write nothing |
 | `--force` | Overwrite files that prompt-recon didn't create. Without it, install refuses and lists them |
 
-Run it again to update. Files it already wrote are rewritten only if they changed.
+Run the same command again to update. Keep the `@latest`: without it, npx can reuse the version it downloaded last time. Files it already wrote are rewritten only if they changed.
 
 ### From a clone
 
@@ -110,9 +110,9 @@ It reads the cheapest sources first and stops when it has enough:
 ## Uninstall and status
 
 ```sh
-npx prompt-recon status               # what's installed, and its version
-npx prompt-recon uninstall            # remove everything it installed
-npx prompt-recon uninstall --agents claude   # just one agent's files
+npx prompt-recon@latest status               # what's installed, and its version
+npx prompt-recon@latest uninstall            # remove everything it installed
+npx prompt-recon@latest uninstall --agents claude   # just one agent's files
 ```
 
 Uninstall removes only files carrying its marker (`prompt-recon-generated`) and the folder link it created. It leaves anything else alone, and says so. Both commands take `--project [dir]`.
