@@ -22,6 +22,23 @@ This needs Node 16.17 or newer. It installs `/prompt` for every agent it finds i
 
 Run it again to update. Files it already wrote are rewritten only if they changed.
 
+### From a clone
+
+You can also install straight from the source. It has no dependencies, so there's no `npm install` step; you only need Node 16.17 or newer and git.
+
+```sh
+git clone https://github.com/anishsharmatech-ops/prompt-recon.git
+cd prompt-recon
+node bin/prompt-recon.js install                             # every agent in your home folder
+node bin/prompt-recon.js install --project path/to/your-repo # or into one repo
+```
+
+Every option above works the same way. Check the result with `node bin/prompt-recon.js status`.
+
+The installer copies the skill out of the clone, so a `git pull` alone doesn't change what your agents run. After pulling, run `node bin/prompt-recon.js install` again. To remove everything, run `node bin/prompt-recon.js uninstall`.
+
+To type `prompt-recon` instead of `node bin/prompt-recon.js`, run `npm link` once inside the clone. `npm unlink -g prompt-recon` undoes it.
+
 ## Use
 
 | Agent | Type |
@@ -116,10 +133,14 @@ prompt-recon sends nothing anywhere. The installer only writes the files above. 
 
 ## Development
 
+Clone the repo as above. There's nothing to install.
+
 ```sh
-npm test       # unit tests, no network
+npm test       # unit tests, no network, a few seconds
 npm run e2e    # real runs in Claude Code, Codex and OpenCode against test/fixtures/rate-api
 ```
+
+The end-to-end run needs the `claude`, `codex` and `opencode` CLIs installed and signed in. Run one agent with `npm run e2e -- --only claude` (or `codex`, `opencode`), and pick Claude Code levels with `--levels high,max`. It refuses to start while `/prompt` is installed globally, because that copy could be the one that runs instead of the one under test. Uninstall it first, or pass `--allow-global` if both copies are the same version.
 
 The end-to-end run copies the fixture to a temp folder, installs `/prompt` into it, runs each agent, and fails if any file changed, if a non-read tool ran, or if Claude Code's answer is missing a section or cites a path that doesn't exist. It costs about $0.60 per Claude Code run. OpenCode uses a free model, which you can override with `PROMPT_RECON_E2E_OPENCODE_MODEL`.
 
